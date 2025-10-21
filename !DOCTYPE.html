@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+}
+
+
+function toggleNEE(){
+state.nee = !state.nee;
+$("btnNee").textContent = state.nee? 'Modo NEE: ON' : 'Modo NEE';
+$("btnNee").className = state.nee? 'warn' : 'ghost';
+if(state.nee){
+// simplificar: fija unidad cm y activa detalles
+$("unidad").value='cm'; state.unit='cm';
+$("detalles").open=true;
+}
+randomize();
+}
+
+
+// =================== Desafío ===================
+function startChallenge(){
+state.challenge = true; state.rounds = 0; state.score = 0; updateScore();
+startTimer(60); // 60s totales
+nextRound();
+}
+
+
+function updateScore(){ $("score").textContent = state.score; }
+
+
+function startTimer(seconds){
+clearInterval(state.timer); state.timeLeft = seconds; $("time").textContent = state.timeLeft + 's';
+state.timer = setInterval(()=>{
+state.timeLeft--; $("time").textContent = state.timeLeft + 's';
+if(state.timeLeft<=0){ clearInterval(state.timer); finishChallenge(); }
+},1000);
+}
+
+
+function nextRound(){
+if(!state.challenge) return; state.rounds++;
+if(state.rounds>5){ finishChallenge(); return; }
+randomize(); // genera un nuevo ejercicio
+$("angUser").value=''; $("areaUser").value=''; $("fb").textContent='Ejercicio '+state.rounds+' de 5';
+}
+
+
+function finishChallenge(){
+state.challenge=false; $("fb").textContent = `Fin del desafío. Puntos: ${state.score} / 5`;
+$("time").textContent = '—';
+}
+
+
+function check(){
+const {ang, area} = state.last;
+const aUser = parseFloat($("angUser").value);
+const arUser = parseFloat($("areaUser").value);
+if(isNaN(aUser) && isNaN(arUser)) { $("fb").textContent='Ingresa tus respuestas.'; return; }
+const okAng = !isNaN(aUser) && Math.abs(aUser-ang) <= 0.1;
+const okArea = !isNaN(arUser) && Math.abs(arUser-area) <= Math.max(0.5, area*0.005);
+let msg = [];
+if(!isNaN(aUser)) msg.push(`Ángulo: ${okAng? '✔️ Correcto':'❌ Revisa'}`);
+if(!isNaN(arUser)) msg.push(`Área: ${okArea? '✔️ Correcta':'❌ Revisa'}`);
+$("fb").style.color = (okAng && okArea)? 'var(--ok)': (!okAng || !okArea)? 'var(--warn)': 'inherit';
+$("fb").textContent = msg.join(' · ');
+
+
+if(state.challenge && okAng && okArea){ state.score++; updateScore(); }
+}
+
+
+// =================== Listeners ===================
+$("figura").addEventListener('change', e=>{ state.n = parseInt(e.target.value,10); drawPolygon(state.n); });
+$("lado").addEventListener('input', e=>{ state.s = parseFloat(e.target.value||'0'); });
+$("unidad").addEventListener('change', e=>{ state.unit = e.target.value; });
+$("btnCalc").addEventListener('click', calc);
+$("btnPaso").addEventListener('click', ()=>{ $("detalles").open = true; renderProcedure(); });
+$("btnReset").addEventListener('click', ()=>{ $("kpiAng").textContent='–'; $("kpiAp").textContent='–'; $("kpiArea").textContent='–'; $("angUser").value=''; $("areaUser").value=''; $("fb").textContent=''; $("detalles").open=false; clearInterval(state.timer); $("time").textContent='—'; state.challenge=false; state.score=0; updateScore(); });
+$("btnRand").addEventListener('click', randomize);
+$("btnCheck").addEventListener('click', check);
+$("btnNext").addEventListener('click', ()=>{ if(state.challenge) nextRound(); else randomize(); });
+$("btnChallenge").addEventListener('click', startChallenge);
+$("btnNee").addEventListener('click', toggleNEE);
+document.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ check(); }});
+
+
+// init
+drawPolygon(state.n); calc();
+</script>
+</body>
+</html>
